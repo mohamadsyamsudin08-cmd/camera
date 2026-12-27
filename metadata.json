@@ -1,0 +1,6 @@
+{
+  "name": "Adzkha Pro Camera",
+  "description": "Kontrol kamera Android jarak jauh dengan WebRTC, QR pairing, Trusted Device Mode, dan Screen-Off Streaming.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

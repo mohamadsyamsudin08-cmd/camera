@@ -1,0 +1,235 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Account profile, PIN lock hash, and optional WebRTC/TURN/signaling configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the account owner." },
+        "displayName": { "type": "string", "description": "Display name of the user." },
+        "email": { "type": "string", "description": "Optional account email." },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL." },
+        "securityPinHash": { "type": "string", "description": "Optional salted SHA-256 hash of user PIN." },
+        "securityPinSalt": { "type": "string", "description": "Optional random salt for PIN hash." },
+        "pinEnabled": { "type": "boolean", "description": "Whether PIN lock is enabled." },
+        "autoLockMinutes": { "type": "integer", "description": "Auto lock timeout in minutes." },
+        "turnServerUrl": { "type": "string", "description": "Optional Coturn STUN/TURN server URL." },
+        "turnUsername": { "type": "string", "description": "Optional TURN username." },
+        "signalingServerUrl": { "type": "string", "description": "Optional external WebSocket signaling URL." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "pinEnabled", "autoLockMinutes", "createdAt", "updatedAt"]
+    },
+    "ManagedDevice": {
+      "title": "ManagedDevice",
+      "description": "Registered Android Camera or Remote Controller device telemetry and configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "manufacturer": { "type": "string" },
+        "model": { "type": "string" },
+        "androidVersion": { "type": "string" },
+        "role": { "type": "string", "enum": ["CAMERA", "CONTROLLER", "HYBRID"] },
+        "onlineStatus": { "type": "string", "enum": ["ONLINE", "OFFLINE", "STREAMING"] },
+        "batteryPercent": { "type": "integer" },
+        "charging": { "type": "boolean" },
+        "networkType": { "type": "string", "enum": ["WIFI", "CELLULAR", "ETHERNET", "NONE", "UNKNOWN"] },
+        "networkQuality": { "type": "string", "enum": ["EXCELLENT", "GOOD", "FAIR", "POOR", "OFFLINE"] },
+        "cameraActive": { "type": "boolean" },
+        "activeLens": { "type": "string", "enum": ["BACK", "FRONT"] },
+        "micActive": { "type": "boolean" },
+        "micEnabled": { "type": "boolean" },
+        "screenOffEnabled": { "type": "boolean" },
+        "resolution": { "type": "string", "enum": ["360p", "480p", "720p", "1080p"] },
+        "targetFps": { "type": "integer" },
+        "actualFps": { "type": "integer" },
+        "bitrateKbps": { "type": "integer" },
+        "audioQuality": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "latencyMode": { "type": "string", "enum": ["LOW_LATENCY", "BALANCED", "HIGH_QUALITY"] },
+        "adaptiveBitrate": { "type": "boolean" },
+        "lastHeartbeatAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "deviceName", "manufacturer", "model", "androidVersion", "role",
+        "onlineStatus", "batteryPercent", "charging", "networkType", "networkQuality",
+        "cameraActive", "activeLens", "micActive", "micEnabled", "screenOffEnabled",
+        "resolution", "targetFps", "actualFps", "bitrateKbps", "audioQuality",
+        "latencyMode", "adaptiveBitrate", "lastHeartbeatAt", "createdAt", "updatedAt"
+      ]
+    },
+    "PairingCode": {
+      "title": "PairingCode",
+      "description": "One-time QR or 6-digit pairing request with owner approval and expiry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cameraDeviceId": { "type": "string" },
+        "cameraDeviceName": { "type": "string" },
+        "code": { "type": "string" },
+        "tokenHash": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "REQUESTED", "APPROVED", "REJECTED", "EXPIRED", "USED"] },
+        "requesterDeviceId": { "type": "string" },
+        "requesterDeviceName": { "type": "string" },
+        "expiresAtEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "cameraDeviceId", "cameraDeviceName", "code", "tokenHash", "status", "expiresAtEpochMs", "createdAt", "updatedAt"]
+    },
+    "TrustedDevice": {
+      "title": "TrustedDevice",
+      "description": "Authorized remote controller device with explicit camera/mic permissions, schedule, and expiry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "controllerDeviceId": { "type": "string" },
+        "controllerDeviceName": { "type": "string" },
+        "cameraDeviceId": { "type": "string" },
+        "cameraDeviceName": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "REVOKED", "EXPIRED"] },
+        "allowFrontCamera": { "type": "boolean" },
+        "allowBackCamera": { "type": "boolean" },
+        "allowMicrophone": { "type": "boolean" },
+        "accessScheduleStart": { "type": "string" },
+        "accessScheduleEnd": { "type": "string" },
+        "maxSessionMinutes": { "type": "integer" },
+        "expiresAtEpochMs": { "type": "integer" },
+        "lastUsedAtEpochMs": { "type": "integer" },
+        "usageCount": { "type": "integer" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "controllerDeviceId", "controllerDeviceName", "cameraDeviceId",
+        "cameraDeviceName", "status", "allowFrontCamera", "allowBackCamera",
+        "allowMicrophone", "accessScheduleStart", "accessScheduleEnd",
+        "maxSessionMinutes", "expiresAtEpochMs", "lastUsedAtEpochMs", "usageCount",
+        "approvedAt", "updatedAt"
+      ]
+    },
+    "StreamSession": {
+      "title": "StreamSession",
+      "description": "Live remote camera session including WebRTC signaling state and live relay frame.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cameraDeviceId": { "type": "string" },
+        "cameraDeviceName": { "type": "string" },
+        "controllerDeviceId": { "type": "string" },
+        "controllerDeviceName": { "type": "string" },
+        "status": { "type": "string", "enum": ["REQUESTING", "CONNECTING", "LIVE", "ENDED", "REJECTED", "ERROR"] },
+        "transportMode": { "type": "string", "enum": ["WEBRTC_P2P", "WEBRTC_TURN", "RELAY_SNAPSHOT", "NOT_CONFIGURED"] },
+        "requestedLens": { "type": "string", "enum": ["BACK", "FRONT"] },
+        "activeLens": { "type": "string", "enum": ["BACK", "FRONT"] },
+        "requestedQuality": { "type": "string", "enum": ["360p", "480p", "720p", "1080p"] },
+        "requestedFps": { "type": "integer" },
+        "actualFps": { "type": "integer" },
+        "bitrateKbps": { "type": "integer" },
+        "micRequested": { "type": "boolean" },
+        "micAllowed": { "type": "boolean" },
+        "micMuted": { "type": "boolean" },
+        "emergencyStop": { "type": "boolean" },
+        "cameraBattery": { "type": "integer" },
+        "networkQuality": { "type": "string", "enum": ["EXCELLENT", "GOOD", "FAIR", "POOR", "OFFLINE"] },
+        "sdpOffer": { "type": "string" },
+        "sdpAnswer": { "type": "string" },
+        "previewFrameBase64": { "type": "string" },
+        "previewFrameSeq": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "cameraDeviceId", "cameraDeviceName", "controllerDeviceId",
+        "controllerDeviceName", "status", "transportMode", "requestedLens",
+        "activeLens", "requestedQuality", "requestedFps", "actualFps", "bitrateKbps",
+        "micRequested", "micAllowed", "micMuted", "emergencyStop", "cameraBattery",
+        "networkQuality", "previewFrameSeq", "durationSeconds", "createdAt", "updatedAt"
+      ]
+    },
+    "IceCandidate": {
+      "title": "IceCandidate",
+      "description": "WebRTC ICE candidate exchanged via Firestore signaling.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["CAMERA", "CONTROLLER"] },
+        "sdpMid": { "type": "string" },
+        "sdpMLineIndex": { "type": "integer" },
+        "candidate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderRole", "sdpMid", "sdpMLineIndex", "candidate", "createdAt"]
+    },
+    "HistoryLog": {
+      "title": "HistoryLog",
+      "description": "Connection history and security audit log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventType": { "type": "string" },
+        "title": { "type": "string" },
+        "detail": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "WARNING", "CRITICAL"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventType", "title", "detail", "deviceId", "deviceName", "severity", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app notification entry for pairing, streaming, network, battery, and security events.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["PAIRING", "CONNECTION", "STREAMING", "CAMERA", "MICROPHONE", "NETWORK", "BATTERY", "SECURITY"] },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "title", "message", "read", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile and security preferences."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/ManagedDevice" },
+      "description": "Devices registered to this user account."
+    },
+    "/users/{userId}/pairingCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/PairingCode" },
+      "description": "Active and historical QR/code pairing entries."
+    },
+    "/users/{userId}/trustedDevices/{trustId}": {
+      "schema": { "$ref": "#/entities/TrustedDevice" },
+      "description": "Trusted controller permissions, schedules, and revocation status."
+    },
+    "/users/{userId}/streamSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StreamSession" },
+      "description": "Live camera sessions, signaling SDP, and throttled frame relay."
+    },
+    "/users/{userId}/streamSessions/{sessionId}/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "WebRTC ICE candidates for a stream session."
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/HistoryLog" },
+      "description": "Connection history and security audit log."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Persistent user notifications."
+    }
+  }
+}

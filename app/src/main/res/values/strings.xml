@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Adzkha Pro Camera</string>
+    <string name="brand_full_title">ADZKHA PRO REMOTE CAMERA</string>
+    <string name="brand_tagline">CONTROL YOUR CAMERA, ANYWHERE.</string>
+    <string name="auth_subtitle">Sistem kamera jarak jauh terenkripsi untuk memantau &amp; mengendalikan perangkat Android Anda secara aman.</string>
+    <string name="auth_google_button">Masuk dengan Google</string>
+    <string name="auth_note">Autentikasi menggunakan Google Sign-In &amp; Cloud Firestore. Email/Password &amp; FCM dapat ditambahkan melalui Firebase Console.</string>
+    <string name="nav_dashboard">Beranda</string>
+    <string name="nav_camera">Kamera</string>
+    <string name="nav_remote">Remote</string>
+    <string name="nav_trusted">Trusted</string>
+    <string name="nav_menu">Menu</string>
+    <string name="emergency_stop_camera">STOP CAMERA</string>
+    <string name="status_not_configured">NOT CONFIGURED</string>
+    <string name="status_relay_snapshot">RELAY SNAPSHOT</string>
+    <string name="status_online">ONLINE</string>
+    <string name="status_offline">OFFLINE</string>
+    <string name="status_streaming">STREAMING</string>
+    <string name="notif_channel_streaming">Adzkha Streaming Kamera</string>
+    <string name="notif_channel_alerts">Adzkha Notifikasi Sistem</string>
+    <string name="notif_streaming_title">Kamera Jarak Jauh Aktif</string>
+    <string name="notif_streaming_body">Adzkha Pro sedang menjalankan sesi streaming kamera. Ketuk Stop untuk menghentikan.</string>
+    <string name="action_stop">Hentikan</string>
+    <string name="permission_camera_rationale">Izin kamera diperlukan untuk menampilkan preview, memindai QR pairing, dan memulai sesi kamera jarak jauh.</string>
+    <string name="permission_mic_rationale">Izin mikrofon bersifat opsional dan hanya aktif ketika Anda menyetujui streaming audio.</string>
+    <string name="permission_notif_rationale">Izin notifikasi diperlukan agar indikator streaming layar mati selalu terlihat sesuai kebijakan Android.</string>
+    <string name="grant_permission">Berikan Izin</string>
+    <string name="close">Tutup</string>
+    <string name="cancel">Batal</string>
+    <string name="save">Simpan</string>
+    <string name="delete">Hapus</string>
+    <string name="approve">Setujui</string>
+    <string name="reject">Tolak</string>
+    <string name="revoke">Cabut Izin</string>
+</resources>

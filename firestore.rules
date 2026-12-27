@@ -1,0 +1,403 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function optStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Entity Validation Helpers
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.pinEnabled is bool &&
+        data.autoLockMinutes is int && data.autoLockMinutes >= 0 && data.autoLockMinutes <= 1440 &&
+        optStr(data, 'email', 120) &&
+        optStr(data, 'photoUrl', 500) &&
+        optStr(data, 'securityPinHash', 128) &&
+        optStr(data, 'securityPinSalt', 64) &&
+        optStr(data, 'turnServerUrl', 256) &&
+        optStr(data, 'turnUsername', 128) &&
+        optStr(data, 'signalingServerUrl', 256) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidManagedDevice(data, userId) {
+      return data.userId == userId &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80 &&
+        data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+        data.androidVersion is string && data.androidVersion.size() >= 1 && data.androidVersion.size() <= 30 &&
+        data.role in ['CAMERA', 'CONTROLLER', 'HYBRID'] &&
+        data.onlineStatus in ['ONLINE', 'OFFLINE', 'STREAMING'] &&
+        data.batteryPercent is int && data.batteryPercent >= 0 && data.batteryPercent <= 100 &&
+        data.charging is bool &&
+        data.networkType in ['WIFI', 'CELLULAR', 'ETHERNET', 'NONE', 'UNKNOWN'] &&
+        data.networkQuality in ['EXCELLENT', 'GOOD', 'FAIR', 'POOR', 'OFFLINE'] &&
+        data.cameraActive is bool &&
+        data.activeLens in ['BACK', 'FRONT'] &&
+        data.micActive is bool &&
+        data.micEnabled is bool &&
+        data.screenOffEnabled is bool &&
+        data.resolution in ['360p', '480p', '720p', '1080p'] &&
+        data.targetFps is int && data.targetFps in [15, 24, 30] &&
+        data.actualFps is int && data.actualFps >= 0 && data.actualFps <= 60 &&
+        data.bitrateKbps is int && data.bitrateKbps >= 0 && data.bitrateKbps <= 20000 &&
+        data.audioQuality in ['LOW', 'MEDIUM', 'HIGH'] &&
+        data.latencyMode in ['LOW_LATENCY', 'BALANCED', 'HIGH_QUALITY'] &&
+        data.adaptiveBitrate is bool &&
+        isValidTimestamp(data.lastHeartbeatAt) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPairingCode(data, userId) {
+      return data.userId == userId &&
+        data.cameraDeviceId is string && data.cameraDeviceId.size() >= 1 && data.cameraDeviceId.size() <= 128 &&
+        data.cameraDeviceName is string && data.cameraDeviceName.size() >= 1 && data.cameraDeviceName.size() <= 80 &&
+        data.code is string && data.code.size() >= 6 && data.code.size() <= 12 &&
+        data.tokenHash is string && data.tokenHash.size() >= 16 && data.tokenHash.size() <= 128 &&
+        data.status in ['ACTIVE', 'REQUESTED', 'APPROVED', 'REJECTED', 'EXPIRED', 'USED'] &&
+        optStr(data, 'requesterDeviceId', 128) &&
+        optStr(data, 'requesterDeviceName', 80) &&
+        data.expiresAtEpochMs is int && data.expiresAtEpochMs > 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTrustedDevice(data, userId) {
+      return data.userId == userId &&
+        data.controllerDeviceId is string && data.controllerDeviceId.size() >= 1 && data.controllerDeviceId.size() <= 128 &&
+        data.controllerDeviceName is string && data.controllerDeviceName.size() >= 1 && data.controllerDeviceName.size() <= 80 &&
+        data.cameraDeviceId is string && data.cameraDeviceId.size() >= 1 && data.cameraDeviceId.size() <= 128 &&
+        data.cameraDeviceName is string && data.cameraDeviceName.size() >= 1 && data.cameraDeviceName.size() <= 80 &&
+        data.status in ['ACTIVE', 'REVOKED', 'EXPIRED'] &&
+        data.allowFrontCamera is bool &&
+        data.allowBackCamera is bool &&
+        data.allowMicrophone is bool &&
+        data.accessScheduleStart is string && data.accessScheduleStart.size() <= 10 &&
+        data.accessScheduleEnd is string && data.accessScheduleEnd.size() <= 10 &&
+        data.maxSessionMinutes is int && data.maxSessionMinutes >= 1 && data.maxSessionMinutes <= 480 &&
+        data.expiresAtEpochMs is int && data.expiresAtEpochMs >= 0 &&
+        data.lastUsedAtEpochMs is int && data.lastUsedAtEpochMs >= 0 &&
+        data.usageCount is int && data.usageCount >= 0 && data.usageCount <= 1000000 &&
+        isValidTimestamp(data.approvedAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStreamSession(data, userId) {
+      return data.userId == userId &&
+        data.cameraDeviceId is string && data.cameraDeviceId.size() >= 1 && data.cameraDeviceId.size() <= 128 &&
+        data.cameraDeviceName is string && data.cameraDeviceName.size() >= 1 && data.cameraDeviceName.size() <= 80 &&
+        data.controllerDeviceId is string && data.controllerDeviceId.size() >= 1 && data.controllerDeviceId.size() <= 128 &&
+        data.controllerDeviceName is string && data.controllerDeviceName.size() >= 1 && data.controllerDeviceName.size() <= 80 &&
+        data.status in ['REQUESTING', 'CONNECTING', 'LIVE', 'ENDED', 'REJECTED', 'ERROR'] &&
+        data.transportMode in ['WEBRTC_P2P', 'WEBRTC_TURN', 'RELAY_SNAPSHOT', 'NOT_CONFIGURED'] &&
+        data.requestedLens in ['BACK', 'FRONT'] &&
+        data.activeLens in ['BACK', 'FRONT'] &&
+        data.requestedQuality in ['360p', '480p', '720p', '1080p'] &&
+        data.requestedFps is int && data.requestedFps in [15, 24, 30] &&
+        data.actualFps is int && data.actualFps >= 0 && data.actualFps <= 60 &&
+        data.bitrateKbps is int && data.bitrateKbps >= 0 && data.bitrateKbps <= 20000 &&
+        data.micRequested is bool &&
+        data.micAllowed is bool &&
+        data.micMuted is bool &&
+        data.emergencyStop is bool &&
+        data.cameraBattery is int && data.cameraBattery >= 0 && data.cameraBattery <= 100 &&
+        data.networkQuality in ['EXCELLENT', 'GOOD', 'FAIR', 'POOR', 'OFFLINE'] &&
+        optStr(data, 'sdpOffer', 65000) &&
+        optStr(data, 'sdpAnswer', 65000) &&
+        optStr(data, 'previewFrameBase64', 120000) &&
+        data.previewFrameSeq is int && data.previewFrameSeq >= 0 && data.previewFrameSeq <= 100000000 &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 864000 &&
+        optStr(data, 'errorMessage', 300) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidIceCandidate(data, userId) {
+      return data.userId == userId &&
+        data.senderRole in ['CAMERA', 'CONTROLLER'] &&
+        data.sdpMid is string && data.sdpMid.size() <= 64 &&
+        data.sdpMLineIndex is int && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 20 &&
+        data.candidate is string && data.candidate.size() >= 1 && data.candidate.size() <= 2048 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidHistoryLog(data, userId) {
+      return data.userId == userId &&
+        data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 40 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.detail is string && data.detail.size() <= 500 &&
+        data.deviceId is string && data.deviceId.size() <= 128 &&
+        data.deviceName is string && data.deviceName.size() <= 80 &&
+        data.severity in ['INFO', 'WARNING', 'CRITICAL'] &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidNotification(data, userId) {
+      return data.userId == userId &&
+        data.category in ['PAIRING', 'CONNECTION', 'STREAMING', 'CAMERA', 'MICROPHONE', 'NETWORK', 'BATTERY', 'SECURITY'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+        data.read is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'pinEnabled', 'autoLockMinutes', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoUrl', 'securityPinHash', 'securityPinSalt',
+          'pinEnabled', 'autoLockMinutes', 'turnServerUrl', 'turnUsername', 'signalingServerUrl',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoUrl', 'securityPinHash', 'securityPinSalt',
+          'pinEnabled', 'autoLockMinutes', 'turnServerUrl', 'turnUsername', 'signalingServerUrl',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // /users/{userId}/devices/{deviceId}
+      match /devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(deviceId) &&
+          incoming().keys().hasAll([
+            'userId', 'deviceName', 'manufacturer', 'model', 'androidVersion', 'role',
+            'onlineStatus', 'batteryPercent', 'charging', 'networkType', 'networkQuality',
+            'cameraActive', 'activeLens', 'micActive', 'micEnabled', 'screenOffEnabled',
+            'resolution', 'targetFps', 'actualFps', 'bitrateKbps', 'audioQuality',
+            'latencyMode', 'adaptiveBitrate', 'lastHeartbeatAt', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'deviceName', 'manufacturer', 'model', 'androidVersion', 'role',
+            'onlineStatus', 'batteryPercent', 'charging', 'networkType', 'networkQuality',
+            'cameraActive', 'activeLens', 'micActive', 'micEnabled', 'screenOffEnabled',
+            'resolution', 'targetFps', 'actualFps', 'bitrateKbps', 'audioQuality',
+            'latencyMode', 'adaptiveBitrate', 'lastHeartbeatAt', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidManagedDevice(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(deviceId) &&
+          isValidManagedDevice(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'deviceName', 'manufacturer', 'model', 'androidVersion', 'role',
+            'onlineStatus', 'batteryPercent', 'charging', 'networkType', 'networkQuality',
+            'cameraActive', 'activeLens', 'micActive', 'micEnabled', 'screenOffEnabled',
+            'resolution', 'targetFps', 'actualFps', 'bitrateKbps', 'audioQuality',
+            'latencyMode', 'adaptiveBitrate', 'lastHeartbeatAt', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+
+      // /users/{userId}/pairingCodes/{codeId}
+      match /pairingCodes/{codeId} {
+        allow get: if isOwner(userId) && isValidId(codeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(codeId) &&
+          incoming().keys().hasAll([
+            'userId', 'cameraDeviceId', 'cameraDeviceName', 'code', 'tokenHash',
+            'status', 'expiresAtEpochMs', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'cameraDeviceId', 'cameraDeviceName', 'code', 'tokenHash',
+            'status', 'requesterDeviceId', 'requesterDeviceName', 'expiresAtEpochMs',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidPairingCode(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(codeId) &&
+          isValidPairingCode(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          existing().status in ['ACTIVE', 'REQUESTED'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'requesterDeviceId', 'requesterDeviceName', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(codeId);
+      }
+
+      // /users/{userId}/trustedDevices/{trustId}
+      match /trustedDevices/{trustId} {
+        allow get: if isOwner(userId) && isValidId(trustId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(trustId) &&
+          incoming().keys().hasAll([
+            'userId', 'controllerDeviceId', 'controllerDeviceName', 'cameraDeviceId',
+            'cameraDeviceName', 'status', 'allowFrontCamera', 'allowBackCamera',
+            'allowMicrophone', 'accessScheduleStart', 'accessScheduleEnd',
+            'maxSessionMinutes', 'expiresAtEpochMs', 'lastUsedAtEpochMs', 'usageCount',
+            'approvedAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'controllerDeviceId', 'controllerDeviceName', 'cameraDeviceId',
+            'cameraDeviceName', 'status', 'allowFrontCamera', 'allowBackCamera',
+            'allowMicrophone', 'accessScheduleStart', 'accessScheduleEnd',
+            'maxSessionMinutes', 'expiresAtEpochMs', 'lastUsedAtEpochMs', 'usageCount',
+            'approvedAt', 'updatedAt'
+          ]) &&
+          isValidTrustedDevice(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(trustId) &&
+          isValidTrustedDevice(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().approvedAt == existing().approvedAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'controllerDeviceName', 'cameraDeviceName', 'status', 'allowFrontCamera',
+            'allowBackCamera', 'allowMicrophone', 'accessScheduleStart', 'accessScheduleEnd',
+            'maxSessionMinutes', 'expiresAtEpochMs', 'lastUsedAtEpochMs', 'usageCount', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(trustId);
+      }
+
+      // /users/{userId}/streamSessions/{sessionId}
+      match /streamSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+          incoming().keys().hasAll([
+            'userId', 'cameraDeviceId', 'cameraDeviceName', 'controllerDeviceId',
+            'controllerDeviceName', 'status', 'transportMode', 'requestedLens',
+            'activeLens', 'requestedQuality', 'requestedFps', 'actualFps', 'bitrateKbps',
+            'micRequested', 'micAllowed', 'micMuted', 'emergencyStop', 'cameraBattery',
+            'networkQuality', 'previewFrameSeq', 'durationSeconds', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'cameraDeviceId', 'cameraDeviceName', 'controllerDeviceId',
+            'controllerDeviceName', 'status', 'transportMode', 'requestedLens',
+            'activeLens', 'requestedQuality', 'requestedFps', 'actualFps', 'bitrateKbps',
+            'micRequested', 'micAllowed', 'micMuted', 'emergencyStop', 'cameraBattery',
+            'networkQuality', 'sdpOffer', 'sdpAnswer', 'previewFrameBase64',
+            'previewFrameSeq', 'durationSeconds', 'errorMessage', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidStreamSession(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(sessionId) &&
+          isValidStreamSession(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'transportMode', 'requestedLens', 'activeLens', 'requestedQuality',
+            'requestedFps', 'actualFps', 'bitrateKbps', 'micRequested', 'micAllowed',
+            'micMuted', 'emergencyStop', 'cameraBattery', 'networkQuality', 'sdpOffer',
+            'sdpAnswer', 'previewFrameBase64', 'previewFrameSeq', 'durationSeconds',
+            'errorMessage', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+
+        // /users/{userId}/streamSessions/{sessionId}/candidates/{candidateId}
+        match /candidates/{candidateId} {
+          allow get: if isOwner(userId) && isValidId(sessionId) && isValidId(candidateId);
+          allow list: if isOwner(userId) && isValidId(sessionId);
+
+          allow create: if isOwner(userId) && isValidId(sessionId) && isValidId(candidateId) &&
+            incoming().keys().hasAll([
+              'userId', 'senderRole', 'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt'
+            ]) &&
+            incoming().keys().hasOnly([
+              'userId', 'senderRole', 'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt'
+            ]) &&
+            isValidIceCandidate(incoming(), userId);
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(sessionId) && isValidId(candidateId);
+        }
+      }
+
+      // /users/{userId}/history/{historyId}
+      match /history/{historyId} {
+        allow get: if isOwner(userId) && isValidId(historyId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(historyId) &&
+          incoming().keys().hasAll([
+            'userId', 'eventType', 'title', 'detail', 'deviceId', 'deviceName', 'severity', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'eventType', 'title', 'detail', 'deviceId', 'deviceName', 'severity', 'createdAt'
+          ]) &&
+          isValidHistoryLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(historyId);
+      }
+
+      // /users/{userId}/notifications/{notificationId}
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(notificationId) &&
+          incoming().keys().hasAll([
+            'userId', 'category', 'title', 'message', 'read', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'category', 'title', 'message', 'read', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidNotification(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(notificationId) &&
+          isValidNotification(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+    }
+  }
+}
